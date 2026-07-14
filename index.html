@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>兔的清單</title>
+<style>
+  :root {
+    --paper: #F6F3EE;
+    --ink: #2E2A26;
+    --ink-soft: #706A62;
+    --line: #DDD6CB;
+    --sage: #8A9A7E;
+    --sage-soft: #E4E9DF;
+    --clay: #B97A56;
+    --clay-soft: #F0E0D3;
+    --dusk: #7C7A9A;
+    --dusk-soft: #E6E5EF;
+    --done: #B8B2A6;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: -apple-system, "PingFang HK", "Noto Sans HK", "Helvetica Neue", sans-serif;
+    line-height: 1.5;
+    padding: 24px 16px 80px;
+  }
+
+  .wrap { max-width: 640px; margin: 0 auto; }
+
+  header {
+    margin-bottom: 28px;
+  }
+
+  header h1 {
+    font-size: 22px;
+    font-weight: 600;
+    margin: 0 0 4px;
+    letter-spacing: 0.02em;
+  }
+
+  header p {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 13px;
+  }
+
+  .section {
+    margin-bottom: 32px;
+  }
+
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .section-head h2 {
+    font-size: 15px;
+    font-weight: 600;
+    margin: 0;
+  }
+
+  .section-head .count {
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+
+  .section[data-kind="priority"] .section-head h2 { color: var(--clay); }
+  .section[data-kind="loop"] .section-head h2 { color: var(--sage); }
+  .section[data-kind="feeling"] .section-head h2 { color: var(--dusk); }
+
+  ul.items {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  li.item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 4px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  li.item:last-child { border-bottom: none; }
+
+  .check {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 1.5px solid var(--ink-soft);
+    margin-top: 2px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    transition: all 0.15s ease;
+  }
+
+  .section[data-kind="priority"] .check { border-color: var(--clay); }
+  .section[data-kind="loop"] .check { border-color: var(--sage); }
+  .section[data-kind="feeling"] .check { border-color: var(--dusk); }
+
+  .check.checked {
+    background: var(--done);
+    border-color: var(--done);
+  }
+  .check.checked::after {
+    content: "✓";
+    color: white;
+    font-size: 12px;
+  }
+
+  .item-text {
+    flex: 1;
+    min-width: 0;
+    font-size: 15px;
+    outline: none;
+    word-break: break-word;
+    white-space: pre-wrap;
+  }
+
+  .item-text[data-done="true"] {
+    color: var(--done);
+    text-decoration: line-through;
+  }
+
+  .item-text:empty::before {
+    content: attr(data-placeholder);
+    color: var(--ink-soft);
+  }
+
+  .del-btn {
+    flex-shrink: 0;
+    background: none;
+    border: none;
+    color: var(--ink-soft);
+    font-size: 16px;
+    cursor: pointer;
+    padding: 0 4px;
+    opacity: 0.5;
+    line-height: 1;
+    margin-top: 2px;
+  }
+  .del-btn:hover { opacity: 1; }
+
+  .add-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .add-input {
+    flex: 1;
+    border: 1px solid var(--line);
+    background: white;
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+  }
+  .add-input:focus {
+    border-color: var(--ink-soft);
+  }
+
+  .add-btn {
+    border: none;
+    border-radius: 8px;
+    padding: 9px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    color: white;
+    flex-shrink: 0;
+  }
+
+  .section[data-kind="priority"] .add-btn { background: var(--clay); }
+  .section[data-kind="loop"] .add-btn { background: var(--sage); }
+  .section[data-kind="feeling"] .add-btn { background: var(--dusk); }
+
+  .empty-hint {
+    color: var(--ink-soft);
+    font-size: 13px;
+    padding: 10px 4px;
+    font-style: italic;
+  }
+
+  footer {
+    text-align: center;
+    color: var(--ink-soft);
+    font-size: 12px;
+    margin-top: 40px;
+  }
+
+  .save-flash {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(10px);
+    background: var(--ink);
+    color: var(--paper);
+    font-size: 12px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    opacity: 0;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    pointer-events: none;
+  }
+  .save-flash.show {
+    opacity: 0.85;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🐰 兔的清單</h1>
+    <p>諗到就寫低，唔使諗埋一齊。輕觸文字可以直接改。</p>
+  </header>
+
+  <div class="section" data-kind="priority" data-key="priority">
+    <div class="section-head">
+      <h2>優先事務</h2>
+      <span class="count"></span>
+    </div>
+    <ul class="items"></ul>
+    <div class="add-row">
+      <input class="add-input" type="text" placeholder="新增優先事務…">
+      <button class="add-btn">加</button>
+    </div>
+  </div>
+
+  <div class="section" data-kind="loop" data-key="loop">
+    <div class="section-head">
+      <h2>Open Loop</h2>
+      <span class="count"></span>
+    </div>
+    <ul class="items"></ul>
+    <div class="add-row">
+      <input class="add-input" type="text" placeholder="新增 open loop…">
+      <button class="add-btn">加</button>
+    </div>
+  </div>
+
+  <div class="section" data-kind="feeling" data-key="feeling">
+    <div class="section-head">
+      <h2>待處理情緒</h2>
+      <span class="count"></span>
+    </div>
+    <ul class="items"></ul>
+    <div class="add-row">
+      <input class="add-input" type="text" placeholder="新增未消化嘅感覺…">
+      <button class="add-btn">加</button>
+    </div>
+  </div>
+
+  <footer>資料只存喺呢個瀏覽器度，記得間唔中截圖備份。</footer>
+</div>
+
+<div class="save-flash" id="saveFlash">已儲存</div>
+
+<script>
+const STORAGE_KEY = 'rabbit-list-data-v1';
+
+const defaultData = {
+  priority: [
+    { text: '身份證報失 → 已領取臨時身份證', done: true },
+    { text: '後門豬膽鎖 → agent覆可以換鎖，短暫休息後馬上問師傅', done: false },
+    { text: '銀行卡 → 補領身份證後立即去辦', done: false },
+    { text: 'Spare key → OK', done: true },
+    { text: 'CCTV → 朋友已幫手買一個前門、一個後門', done: true },
+    { text: 'Octopus card → 今日出去食晚飯順便買', done: false },
+  ],
+  loop: [
+    { text: 'Home insurance', done: false },
+    { text: '一有新ID card，就要申請信貸報告睇下身份證有冇被盜用既跡象／未來更好咁管理好財物', done: false },
+    { text: '買藥盒', done: false },
+    { text: '還動物公仔', done: false },
+    { text: '拆新梳化', done: false },
+  ],
+  feeling: [
+    { text: "Agent's words", done: false },
+    { text: 'My thoughts about ADHD: weirdo, not "present" enough?', done: false },
+    { text: '我呢d人係咪注定孤獨終老', done: false },
+    { text: '寫一首關於物品遺失，懷疑被盜卻無法證實結論既詩', done: false },
+  ],
+};
+
+let data = loadData();
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(defaultData));
+}
+
+function saveData() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    flashSave();
+  } catch (e) {
+    console.error('save failed', e);
+  }
+}
+
+let flashTimer;
+function flashSave() {
+  const el = document.getElementById('saveFlash');
+  el.classList.add('show');
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => el.classList.remove('show'), 900);
+}
+
+function render() {
+  document.querySelectorAll('.section').forEach(section => {
+    const key = section.dataset.key;
+    const list = section.querySelector('.items');
+    const countEl = section.querySelector('.count');
+    const items = data[key] || [];
+    list.innerHTML = '';
+
+    if (items.length === 0) {
+      const hint = document.createElement('div');
+      hint.className = 'empty-hint';
+      hint.textContent = '暫時冇嘢，寫低啲乜？';
+      list.appendChild(hint);
+    }
+
+    items.forEach((item, idx) => {
+      const li = document.createElement('li');
+      li.className = 'item';
+
+      const check = document.createElement('div');
+      check.className = 'check' + (item.done ? ' checked' : '');
+      check.addEventListener('click', () => {
+        data[key][idx].done = !data[key][idx].done;
+        saveData();
+        render();
+      });
+
+      const text = document.createElement('div');
+      text.className = 'item-text';
+      text.contentEditable = 'true';
+      text.dataset.done = item.done ? 'true' : 'false';
+      text.textContent = item.text;
+      text.addEventListener('blur', () => {
+        const newText = text.textContent.trim();
+        if (newText === '') {
+          data[key].splice(idx, 1);
+        } else {
+          data[key][idx].text = newText;
+        }
+        saveData();
+        render();
+      });
+      text.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          text.blur();
+        }
+      });
+
+      const del = document.createElement('button');
+      del.className = 'del-btn';
+      del.textContent = '✕';
+      del.addEventListener('click', () => {
+        data[key].splice(idx, 1);
+        saveData();
+        render();
+      });
+
+      li.appendChild(check);
+      li.appendChild(text);
+      li.appendChild(del);
+      list.appendChild(li);
+    });
+
+    const doneCount = items.filter(i => i.done).length;
+    countEl.textContent = items.length ? `${doneCount}/${items.length}` : '';
+  });
+}
+
+document.querySelectorAll('.section').forEach(section => {
+  const key = section.dataset.key;
+  const input = section.querySelector('.add-input');
+  const btn = section.querySelector('.add-btn');
+
+  function addItem() {
+    const val = input.value.trim();
+    if (!val) return;
+    if (!data[key]) data[key] = [];
+    data[key].push({ text: val, done: false });
+    input.value = '';
+    saveData();
+    render();
+  }
+
+  btn.addEventListener('click', addItem);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') addItem();
+  });
+});
+
+render();
+</script>
+</body>
+</html>
